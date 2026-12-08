@@ -1,0 +1,6 @@
+{
+  "name": "Pybricks-Pad Web",
+  "description": "Web Bluetooth controller and custom pad designer for LEGO Pybricks hubs with real-time BLE communication and MicroPython code generator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
