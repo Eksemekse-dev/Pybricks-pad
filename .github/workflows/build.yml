@@ -1,0 +1,95 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh tests/run.sh
+
+  firmware:
+    needs: tests
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        hub: [cityhub, technichub, essentialhub, primehub]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Pybricks and add PhonePad
+        run: |
+          git clone --branch "$(cat firmware/PYBRICKS_VERSION)" --depth 1 \
+            https://github.com/pybricks/pybricks-micropython upstream
+          git -C upstream submodule update --init --depth 1 micropython
+          git -C upstream/micropython submodule update --init --depth 1 \
+            lib/micropython-lib lib/stm32lib lib/CMSIS_6
+          firmware/apply.sh upstream
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi
+          python3 -m pip install --break-system-packages cairosvg freetype-py gitpython pillow
+      - name: Build
+        run: |
+          make -C upstream/micropython/mpy-cross -j4
+          export MICROPY_GIT_TAG="phonepad-$(cat firmware/PYBRICKS_VERSION)"
+          export MICROPY_GIT_HASH="${GITHUB_SHA::8}"
+          make -C upstream/bricks/${{ matrix.hub }} -j4
+          mkdir out
+          cp upstream/bricks/${{ matrix.hub }}/build/firmware.zip out/phonepad-${{ matrix.hub }}.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ matrix.hub }}
+          path: out/*.zip
+
+  ipa:
+    needs: tests
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift tests
+        run: |
+          swiftc -o /tmp/padtests ios/Sources/PadModel.swift ios/Sources/PadProtocol.swift \
+            ios/Sources/CodeGenerator.swift ios/Tests/main.swift
+          /tmp/padtests /tmp/generated.py
+          python3 -c "compile(open('/tmp/generated.py').read(), 'generated.py', 'exec')"
+      - name: Build unsigned IPA
+        run: |
+          brew install xcodegen
+          cd ios
+          xcodegen generate
+          xcodebuild -project PybricksPad.xcodeproj -scheme PybricksPad -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/PybricksPad.app Payload/
+          zip -qr PybricksPad.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PybricksPad-ipa
+          path: ios/PybricksPad.ipa
+
+  release:
+    needs: [firmware, ipa]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Publish downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          if ! gh release view latest-build --repo "$REPO" >/dev/null 2>&1; then
+            gh release create latest-build --repo "$REPO" --target "$GITHUB_SHA" \
+              --title "Najnowszy build" --notes "IPA oraz firmware dla hubow (nie rozpakowuj plikow .zip)." --prerelease
+          fi
+          gh release upload latest-build files/* --repo "$REPO" --clobber

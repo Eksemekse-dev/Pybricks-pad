@@ -1,0 +1,209 @@
+diff --git a/bricks/_common/sources.mk b/bricks/_common/sources.mk
+index 05df939f0..6c7d7244d 100644
+--- a/bricks/_common/sources.mk
++++ b/bricks/_common/sources.mk
+@@ -48,6 +48,7 @@ PYBRICKS_PYBRICKS_SRC_C = $(addprefix pybricks/,\
+ 	iodevices/pb_type_i2c_device.c \
+ 	iodevices/pb_type_iodevices_bluetooth_classic_gamepad.c \
+ 	iodevices/pb_type_iodevices_lwp3device.c \
++	iodevices/pb_type_iodevices_phonepad.c \
+ 	iodevices/pb_type_iodevices_pupdevice.c \
+ 	iodevices/pb_type_iodevices_xbox_controller.c \
+ 	iodevices/pb_type_uart_device.c \
+diff --git a/bricks/cityhub/mpconfigport.h b/bricks/cityhub/mpconfigport.h
+index 4746af818..5ae539f58 100644
+--- a/bricks/cityhub/mpconfigport.h
++++ b/bricks/cityhub/mpconfigport.h
+@@ -35,6 +35,7 @@
+ #define PYBRICKS_PY_IODEVICES_I2C_DEVICE        (0)
+ #define PYBRICKS_PY_IODEVICES_LUMP_DEVICE       (0)
+ #define PYBRICKS_PY_IODEVICES_LWP3_DEVICE       (1)
++#define PYBRICKS_PY_IODEVICES_PHONEPAD          (1)
+ #define PYBRICKS_PY_IODEVICES_PUP_DEVICE        (1)
+ #define PYBRICKS_PY_IODEVICES_UART_DEVICE       (1)
+ #define PYBRICKS_PY_IODEVICES_XBOX_CONTROLLER   (0)
+diff --git a/bricks/essentialhub/mpconfigport.h b/bricks/essentialhub/mpconfigport.h
+index 98caac28e..3378213a5 100644
+--- a/bricks/essentialhub/mpconfigport.h
++++ b/bricks/essentialhub/mpconfigport.h
+@@ -35,6 +35,7 @@
+ #define PYBRICKS_PY_IODEVICES_I2C_DEVICE        (0)
+ #define PYBRICKS_PY_IODEVICES_LUMP_DEVICE       (0)
+ #define PYBRICKS_PY_IODEVICES_LWP3_DEVICE       (1)
++#define PYBRICKS_PY_IODEVICES_PHONEPAD          (1)
+ #define PYBRICKS_PY_IODEVICES_PUP_DEVICE        (1)
+ #define PYBRICKS_PY_IODEVICES_UART_DEVICE       (1)
+ #define PYBRICKS_PY_IODEVICES_XBOX_CONTROLLER   (1)
+diff --git a/bricks/primehub_f4/mpconfigport.h b/bricks/primehub_f4/mpconfigport.h
+index 334aaadaa..5309459ab 100644
+--- a/bricks/primehub_f4/mpconfigport.h
++++ b/bricks/primehub_f4/mpconfigport.h
+@@ -37,6 +37,7 @@
+ #define PYBRICKS_PY_IODEVICES_I2C_DEVICE        (0)
+ #define PYBRICKS_PY_IODEVICES_LUMP_DEVICE       (0)
+ #define PYBRICKS_PY_IODEVICES_LWP3_DEVICE       (1)
++#define PYBRICKS_PY_IODEVICES_PHONEPAD          (1)
+ #define PYBRICKS_PY_IODEVICES_PUP_DEVICE        (1)
+ #define PYBRICKS_PY_IODEVICES_UART_DEVICE       (1)
+ #define PYBRICKS_PY_IODEVICES_XBOX_CONTROLLER   (1)
+diff --git a/bricks/primehub_h5/mpconfigport.h b/bricks/primehub_h5/mpconfigport.h
+index e626d86e1..420c9c9f0 100644
+--- a/bricks/primehub_h5/mpconfigport.h
++++ b/bricks/primehub_h5/mpconfigport.h
+@@ -37,6 +37,7 @@
+ #define PYBRICKS_PY_IODEVICES_I2C_DEVICE        (0)
+ #define PYBRICKS_PY_IODEVICES_LUMP_DEVICE       (0)
+ #define PYBRICKS_PY_IODEVICES_LWP3_DEVICE       (1)
++#define PYBRICKS_PY_IODEVICES_PHONEPAD          (1)
+ #define PYBRICKS_PY_IODEVICES_PUP_DEVICE        (1)
+ #define PYBRICKS_PY_IODEVICES_UART_DEVICE       (1)
+ #define PYBRICKS_PY_IODEVICES_XBOX_CONTROLLER   (1)
+diff --git a/bricks/technichub/mpconfigport.h b/bricks/technichub/mpconfigport.h
+index 28bb42118..50f00631f 100644
+--- a/bricks/technichub/mpconfigport.h
++++ b/bricks/technichub/mpconfigport.h
+@@ -35,6 +35,7 @@
+ #define PYBRICKS_PY_IODEVICES_I2C_DEVICE        (0)
+ #define PYBRICKS_PY_IODEVICES_LUMP_DEVICE       (0)
+ #define PYBRICKS_PY_IODEVICES_LWP3_DEVICE       (1)
++#define PYBRICKS_PY_IODEVICES_PHONEPAD          (1)
+ #define PYBRICKS_PY_IODEVICES_PUP_DEVICE        (1)
+ #define PYBRICKS_PY_IODEVICES_UART_DEVICE       (1)
+ #define PYBRICKS_PY_IODEVICES_XBOX_CONTROLLER   (1)
+diff --git a/lib/pbio/drv/bluetooth/bluetooth_btstack.c b/lib/pbio/drv/bluetooth/bluetooth_btstack.c
+index 04087778b..3e98a339e 100644
+--- a/lib/pbio/drv/bluetooth/bluetooth_btstack.c
++++ b/lib/pbio/drv/bluetooth/bluetooth_btstack.c
+@@ -265,6 +265,10 @@ bool pbdrv_bluetooth_host_is_connected(void) {
+     return false;
+ }
+ 
++bool pbdrv_bluetooth_host_has_link(void) {
++    return pbdrv_bluetooth_host_is_connected();
++}
++
+ bool pbdrv_bluetooth_hci_is_enabled(void) {
+     return bluetooth_thread_err == PBIO_ERROR_AGAIN;
+ }
+diff --git a/lib/pbio/drv/bluetooth/bluetooth_stm32_bluenrg.c b/lib/pbio/drv/bluetooth/bluetooth_stm32_bluenrg.c
+index 38b05da33..a20069199 100644
+--- a/lib/pbio/drv/bluetooth/bluetooth_stm32_bluenrg.c
++++ b/lib/pbio/drv/bluetooth/bluetooth_stm32_bluenrg.c
+@@ -134,6 +134,10 @@ bool pbdrv_bluetooth_peripheral_is_connected(pbio_bluetooth_peripheral_t *peri)
+     return peri == &peripheral_singleton && peri->con_handle != 0;
+ }
+ 
++bool pbdrv_bluetooth_host_has_link(void) {
++    return conn_handle != 0;
++}
++
+ bool pbdrv_bluetooth_host_is_connected(void) {
+     return pybricks_notify_en;
+ }
+diff --git a/lib/pbio/drv/bluetooth/bluetooth_stm32_cc2640.c b/lib/pbio/drv/bluetooth/bluetooth_stm32_cc2640.c
+index 20171ee17..e06105b2f 100644
+--- a/lib/pbio/drv/bluetooth/bluetooth_stm32_cc2640.c
++++ b/lib/pbio/drv/bluetooth/bluetooth_stm32_cc2640.c
+@@ -154,6 +154,10 @@ bool pbdrv_bluetooth_peripheral_is_connected(pbio_bluetooth_peripheral_t *peri)
+     return peri == &peripheral_singleton && peri->con_handle != NO_CONNECTION;
+ }
+ 
++bool pbdrv_bluetooth_host_has_link(void) {
++    return conn_handle != NO_CONNECTION;
++}
++
+ bool pbdrv_bluetooth_host_is_connected(void) {
+     return pybricks_notify_en;
+ }
+diff --git a/lib/pbio/include/pbdrv/bluetooth.h b/lib/pbio/include/pbdrv/bluetooth.h
+index d4a284ee5..4aad5a208 100644
+--- a/lib/pbio/include/pbdrv/bluetooth.h
++++ b/lib/pbio/include/pbdrv/bluetooth.h
+@@ -66,6 +66,12 @@ const char *pbdrv_bluetooth_get_fw_version(void);
+  */
+ bool pbdrv_bluetooth_host_is_connected(void);
+ 
++/**
++ * Tests if a host has a radio link to the hub, even if it has not subscribed to
++ * notifications yet.
++ */
++bool pbdrv_bluetooth_host_has_link(void);
++
+ /**
+  * Tests if the Bluetooth controller is up and running.
+  *
+@@ -147,6 +153,10 @@ static inline const char *pbdrv_bluetooth_get_fw_version(void) {
+     return NULL;
+ }
+ 
++static inline bool pbdrv_bluetooth_host_has_link(void) {
++    return false;
++}
++
+ static inline bool pbdrv_bluetooth_host_is_connected(void) {
+     return false;
+ }
+diff --git a/pybricks/iodevices/iodevices.h b/pybricks/iodevices/iodevices.h
+index 1fadd05f8..95f7d8597 100644
+--- a/pybricks/iodevices/iodevices.h
++++ b/pybricks/iodevices/iodevices.h
+@@ -63,4 +63,8 @@ pbio_port_power_requirements_t pb_module_iodevices_get_requested_power_pin(mp_ob
+ 
+ #endif // PYBRICKS_PY_IODEVICES
+ 
++#if PYBRICKS_PY_IODEVICES_PHONEPAD
++extern const mp_obj_type_t pb_type_iodevices_PhoneLink;
++#endif
++
+ #endif // PYBRICKS_INCLUDED_PYBRICKS_IODEVICES_H
+diff --git a/pybricks/iodevices/pb_module_iodevices.c b/pybricks/iodevices/pb_module_iodevices.c
+index 29785f985..2f57196d4 100644
+--- a/pybricks/iodevices/pb_module_iodevices.c
++++ b/pybricks/iodevices/pb_module_iodevices.c
+@@ -8,6 +8,7 @@
+ #include "py/mphal.h"
+ 
+ #include <pybricks/common.h>
++#include <pybricks/util_mp/pb_obj_helper.h>
+ #include <pybricks/util_pb/pb_error.h>
+ 
+ #include "iodevices.h"
+@@ -85,6 +86,9 @@ static const mp_rom_map_elem_t iodevices_globals_table[] = {
+     #if PYBRICKS_PY_IODEVICES_LWP3_DEVICE
+     { MP_ROM_QSTR(MP_QSTR_LWP3Device),       MP_ROM_PTR(&pb_type_lwp3device)               },
+     #endif
++    #if PYBRICKS_PY_IODEVICES_PHONEPAD
++    { MP_ROM_QSTR(MP_QSTR__PhoneLink),       MP_ROM_PTR(&pb_type_iodevices_PhoneLink)      },
++    #endif
+     #if PYBRICKS_PY_IODEVICES_PUP_DEVICE
+     { MP_ROM_QSTR(MP_QSTR_PUPDevice),        MP_ROM_PTR(&pb_type_iodevices_PUPDevice)      },
+     #endif
+@@ -106,9 +110,16 @@ const mp_obj_module_t pb_module_iodevices = {
+ MP_REGISTER_MODULE(MP_QSTR_pybricks_dot_iodevices, pb_module_iodevices);
+ #endif
+ 
+-#if PYBRICKS_PY_IODEVICES_BLUETOOTH_CLASSIC_GAMEPAD
++#if PYBRICKS_PY_IODEVICES_BLUETOOTH_CLASSIC_GAMEPAD || PYBRICKS_PY_IODEVICES_PHONEPAD
+ void pb_module_iodevices_attr(mp_obj_t self_in, qstr attr, mp_obj_t *dest) {
+ 
++    #if PYBRICKS_PY_IODEVICES_PHONEPAD
++    if (dest[0] == MP_OBJ_NULL && attr == MP_QSTR_PhonePad) {
++        dest[0] = pb_function_import_helper(MP_QSTR__phonepad, attr);
++    }
++    #endif
++
++    #if PYBRICKS_PY_IODEVICES_BLUETOOTH_CLASSIC_GAMEPAD
+     // TODO: Update block coding to support both. Alias for now.
+     if (attr == MP_QSTR_XboxController) {
+         attr = MP_QSTR_PlayStationController;
+@@ -117,8 +128,9 @@ void pb_module_iodevices_attr(mp_obj_t self_in, qstr attr, mp_obj_t *dest) {
+     if (dest[0] == MP_OBJ_NULL && attr == MP_QSTR_PlayStationController) {
+         dest[0] = pb_function_import_helper(MP_QSTR__extra_iodevices, attr);
+     }
++    #endif
+ }
+ MP_REGISTER_MODULE_DELEGATION(pb_module_iodevices, pb_module_iodevices_attr);
+-#endif // PYBRICKS_PY_IODEVICES_BLUETOOTH_CLASSIC_GAMEPAD
++#endif
+ 
+ #endif // PYBRICKS_PY_IODEVICES

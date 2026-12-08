@@ -1,0 +1,118 @@
+import SwiftUI
+
+struct PadScreen: View {
+    @EnvironmentObject private var store: PadStore
+    @EnvironmentObject private var manager: HubManager
+    @State private var editing = false
+    @State private var showHubs = false
+    @State private var showCode = false
+    @State private var selected: PadControl?
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.10, green: 0.12, blue: 0.20), Color(red: 0.03, green: 0.04, blue: 0.08)],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                toolbar
+                GeometryReader { area in
+                    ZStack {
+                        ForEach(store.controls) { control in
+                            if editing {
+                                EditableControl(control: control, area: area.size) { selected = control }
+                            } else {
+                                LiveControl(control: control)
+                                    // Rebuild when the settings change.
+                                    .id("\(control.id)\(control.name)\(control.kind.rawValue)\(control.onlyPositive)")
+                                    .position(x: control.x * area.size.width, y: control.y * area.size.height)
+                            }
+                        }
+                    }
+                    .frame(width: area.size.width, height: area.size.height)
+                    .coordinateSpace(name: "pad")
+                }
+            }
+        }
+        .sheet(isPresented: $showHubs) { HubsView() }
+        .sheet(isPresented: $showCode) { CodeView() }
+        .sheet(item: $selected) { control in
+            ControlSettings(control: control)
+        }
+    }
+
+    private var toolbar: some View {
+        HStack(spacing: 12) {
+            Button {
+                showHubs = true
+            } label: {
+                Label(manager.readyCount == 0 ? "Huby" : "Huby: \(manager.readyCount)",
+                      systemImage: manager.readyCount == 0 ? "antenna.radiowaves.left.and.right.slash" : "antenna.radiowaves.left.and.right")
+            }
+            .tint(manager.readyCount == 0 ? .gray : .green)
+
+            Spacer()
+
+            if editing {
+                Menu {
+                    ForEach(ControlKind.allCases) { kind in
+                        Button(kind.title) { add(kind) }
+                    }
+                } label: {
+                    Label("Dodaj", systemImage: "plus")
+                }
+                .disabled(store.controls.count >= PadProtocol.maxControls)
+            }
+
+            Button {
+                showCode = true
+            } label: {
+                Label("Kod", systemImage: "chevron.left.forwardslash.chevron.right")
+            }
+
+            Button {
+                if !editing { manager.clearAll() }
+                editing.toggle()
+            } label: {
+                Label(editing ? "Gotowe" : "Edytuj", systemImage: editing ? "checkmark" : "slider.horizontal.3")
+            }
+            .tint(editing ? .orange : .blue)
+        }
+        .buttonStyle(.bordered)
+        .padding(.horizontal)
+        .padding(.top, 8)
+    }
+
+    private func add(_ kind: ControlKind) {
+        let name = store.uniqueName(kind.isSlider ? "suwak" : "przycisk")
+        let control = PadControl(name: name, kind: kind, color: store.controls.count)
+        store.controls.append(control)
+        selected = control
+    }
+}
+
+/// In edit mode a control can be dragged around and tapped for its settings.
+private struct EditableControl: View {
+    let control: PadControl
+    let area: CGSize
+    let open: () -> Void
+    @EnvironmentObject private var store: PadStore
+    @State private var drag: CGPoint?
+
+    var body: some View {
+        ControlFace(control: control, value: 0)
+            .overlay(RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(Color.white.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [6])))
+            .contentShape(Rectangle())
+            .onTapGesture(perform: open)
+            .gesture(DragGesture(coordinateSpace: .named("pad"))
+                .onChanged { drag = $0.location }
+                .onEnded { end in
+                    drag = nil
+                    guard let index = store.controls.firstIndex(where: { $0.id == control.id }) else { return }
+                    store.controls[index].x = min(1, max(0, end.location.x / area.width))
+                    store.controls[index].y = min(1, max(0, end.location.y / area.height))
+                })
+            .position(drag ?? CGPoint(x: control.x * area.width, y: control.y * area.height))
+    }
+}

@@ -1,0 +1,5 @@
+__pycache__/
+*.xcodeproj
+ios/Info.plist
+build/
+.DS_Store

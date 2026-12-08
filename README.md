@@ -1,1 +1,78 @@
-# Pybricks-pad
+# pybricks-pad
+
+Sterowanie hubami LEGO z iPhone'a: własne przyciski i suwaki w aplikacji,
+a w kodzie Pybricks decydujesz, co robią.
+
+- **Firmware**: Pybricks z modułem `pybricks.iodevices.PhonePad`.
+- **PybricksPad**: aplikacja na iOS (16+), jeden pad dla wielu hubów.
+
+Obsługiwane huby: City Hub, Technic Hub, SPIKE Essential, SPIKE Prime /
+MINDSTORMS Inventor. Move Hub i BuWizz nie są obsługiwane.
+
+## Instalacja
+
+Pliki są w [Releases → Najnowszy build](../../releases/tag/latest-build).
+
+1. **Firmware** (komputer, Chrome lub Edge): wejdź na
+   [code.pybricks.com](https://code.pybricks.com), otwórz instalację firmware,
+   w opcjach zaawansowanych wybierz własny plik `phonepad-<hub>.zip`.
+   Przy kilku hubach nadaj im różne nazwy.
+2. **Aplikacja**: zainstaluj `PybricksPad.ipa` swoim narzędziem do sideloadingu.
+
+## Pierwsze uruchomienie
+
+1. W code.pybricks.com wgraj na hub program, np. [examples/auto.py](examples/auto.py).
+2. **Rozłącz hub od komputera** (hub przyjmuje tylko jedno połączenie naraz).
+3. W aplikacji: **Huby → Połącz**, potem ▶ (albo przycisk na hubie).
+
+Przycisk **Edytuj** pozwala przeciągać elementy, dodawać nowe i nadawać im
+nazwy. Przycisk **Kod** generuje szkielet programu dla Twojego pada.
+
+## PhonePad
+
+```python
+from pybricks.iodevices import PhonePad
+
+pad = PhonePad(required=False, keep=True)
+```
+
+| Parametr | Znaczenie |
+|---|---|
+| `required=True` | program czeka na telefon, a po rozłączeniu `update()` czeka na powrót |
+| `required=False` | program działa także bez telefonu |
+| `keep=True` | suwaki po rozłączeniu zostają na ostatniej wartości |
+| `keep=False` | suwaki po rozłączeniu wracają do 0 |
+| `on_connect`, `on_disconnect` | funkcje wywoływane przy połączeniu i rozłączeniu |
+
+Domyślnie `keep` jest `True` dla `required=False` i `False` dla `required=True`.
+**W pojazdach daj `keep=False`**, inaczej po zerwaniu połączenia auto pojedzie
+dalej. Przyciski zawsze są puszczane po rozłączeniu.
+
+| Metoda | Działanie |
+|---|---|
+| `update()` | wywołuje Twoje funkcje; wołaj ją w pętli |
+| `run()` | sama pętla z `update()` |
+| `value("gaz", 0)` | suwak -100…100, przycisk 1/0; drugi argument, gdy brak danych |
+| `pressed("a")` | czy przycisk jest trzymany |
+| `was_pressed("a")` | `True` raz po każdym wciśnięciu |
+| `on_press("a", f)` | po wciśnięciu |
+| `on_hold("a", f)` | w każdym `update()`, dopóki trzymasz |
+| `on_long_press("a", f, time=600)` | raz, po przytrzymaniu |
+| `on_release("a", f)` | po puszczeniu |
+| `on_change("gaz", f)` | `f(wartość)` przy ruchu suwaka |
+| `connected()` / `wait_connected()` | stan połączenia |
+
+## Ograniczenia
+
+- Maks. 24 elementy, nazwa do 16 bajtów.
+- Nie używaj `PhonePad` razem z `AppData` ani z nadawaniem `BLERadio`.
+- Jeden hub łączy się z jednym telefonem lub komputerem naraz.
+
+## Jak to jest zrobione
+
+Repo nie zawiera kopii całego Pybricks. `firmware/` to nakładka na wersję
+z pliku `firmware/PYBRICKS_VERSION`: nowe pliki (`overlay/`) i mała łatka
+(`phonepad.patch`). GitHub Actions składa z tego firmware i IPA.
+Testy: `sh tests/run.sh`.
+
+Pybricks jest na licencji MIT, © The Pybricks Authors.
