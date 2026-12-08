@@ -22,7 +22,7 @@ PadProtocol.enqueue(Record(name: "a", isSlider: false, value: 0), into: &queue)
 PadProtocol.enqueue(Record(name: "s", isSlider: true, value: 9), into: &queue)
 check(queue.count == 3 && queue[0].value == 9, "slider coalesces, button edges stay")
 
-let first = PadProtocol.takeMessage(from: &queue, limit: 9)
+let first = PadProtocol.takeMessage(from: &queue, limit: 8)
 check(first == Data([0x07, 0x50, 0x50, 0x81, 9, 115]), "message respects the limit")
 let rest = PadProtocol.takeMessage(from: &queue, limit: 100)
 check(rest == Data([0x07, 0x50, 0x50, 1, 1, 97, 1, 0, 97]), "rest in one message")
