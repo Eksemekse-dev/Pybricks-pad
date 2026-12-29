@@ -54,7 +54,7 @@ jobs:
       - name: Swift tests
         run: |
           swiftc -o /tmp/padtests ios/Sources/PadModel.swift ios/Sources/PadProtocol.swift \
-            ios/Sources/CodeGenerator.swift ios/Tests/main.swift
+            ios/Sources/CodeGenerator.swift ios/Shared/CamProtocol.swift ios/Tests/main.swift
           /tmp/padtests /tmp/generated.py
           python3 -c "compile(open('/tmp/generated.py').read(), 'generated.py', 'exec')"
       - name: Build unsigned IPA
@@ -62,16 +62,18 @@ jobs:
           brew install xcodegen
           cd ios
           xcodegen generate
-          xcodebuild -project PybricksPad.xcodeproj -scheme PybricksPad -configuration Release \
-            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
-          mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/PybricksPad.app Payload/
-          zip -qr PybricksPad.ipa Payload
+          for app in PybricksPad PybricksCam; do
+            xcodebuild -project PybricksPad.xcodeproj -scheme $app -configuration Release \
+              -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+            rm -rf Payload && mkdir Payload
+            cp -R build/Build/Products/Release-iphoneos/$app.app Payload/
+            zip -qr $app.ipa Payload
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: PybricksPad-ipa
-          path: ios/PybricksPad.ipa
+          path: ios/*.ipa
 
   release:
     needs: [firmware, ipa]
@@ -87,9 +89,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name == 'kontroler-kamera' && 'kontroler-kamera-build' || 'latest-build' }}
         run: |
-          if ! gh release view latest-build --repo "$REPO" >/dev/null 2>&1; then
-            gh release create latest-build --repo "$REPO" --target "$GITHUB_SHA" \
-              --title "Najnowszy build" --notes "IPA oraz firmware dla hubow (nie rozpakowuj plikow .zip)." --prerelease
+          if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$REPO" --target "$GITHUB_SHA" \
+              --title "$TAG" --notes "IPA oraz firmware dla hubow (nie rozpakowuj plikow .zip)." --prerelease
           fi
-          gh release upload latest-build files/* --repo "$REPO" --clobber
+          gh release upload "$TAG" files/* --repo "$REPO" --clobber

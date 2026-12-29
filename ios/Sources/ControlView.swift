@@ -111,7 +111,7 @@ struct LiveControl: View {
         ControlFace(control: control, value: value)
             .overlay(TouchArea(changed: touch, ended: release))
             .onAppear { value = manager.value(of: control) }
-            .onReceive(manager.objectWillChange.receive(on: RunLoop.main)) { _ in
+            .onReceive(manager.objectWillChange.receive(on: DispatchQueue.main)) { _ in
                 value = manager.value(of: control)
             }
     }

@@ -46,6 +46,13 @@ struct ControlSettings: View {
                     }
                 }
 
+                Section("Kontroler") {
+                    Picker("Sterowanie", selection: $control.input) {
+                        Text("Automatycznie").tag(GamepadInput?.none)
+                        ForEach(GamepadInput.allCases) { Text($0.title).tag(GamepadInput?.some($0)) }
+                    }
+                }
+
                 if !manager.hubs.isEmpty {
                     Section {
                         ForEach(manager.hubs) { hub in

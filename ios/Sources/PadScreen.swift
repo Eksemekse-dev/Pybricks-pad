@@ -3,7 +3,10 @@ import SwiftUI
 struct PadScreen: View {
     @EnvironmentObject private var store: PadStore
     @EnvironmentObject private var manager: HubManager
+    @EnvironmentObject private var gamepad: Gamepad
+    @EnvironmentObject private var camera: CameraClient
     @State private var editing = false
+    @State private var showCamera = false
     @State private var showHubs = false
     @State private var showCode = false
     @State private var selected: PadControl?
@@ -13,6 +16,14 @@ struct PadScreen: View {
             LinearGradient(colors: [Color(red: 0.10, green: 0.12, blue: 0.20), Color(red: 0.03, green: 0.04, blue: 0.08)],
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
+
+            if let image = camera.image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+            }
 
             VStack(spacing: 0) {
                 toolbar
@@ -36,6 +47,12 @@ struct PadScreen: View {
         }
         .sheet(isPresented: $showHubs) { HubsView() }
         .sheet(isPresented: $showCode) { CodeView() }
+        .sheet(isPresented: $showCamera) { CameraView() }
+        .onAppear { updateGamepad() }
+        .onChange(of: editing) { _ in updateGamepad() }
+        .onReceive(store.$controls) { controls in
+            gamepad.controls = editing ? [] : controls
+        }
         .sheet(item: $selected) { control in
             ControlSettings(control: control)
         }
@@ -51,7 +68,21 @@ struct PadScreen: View {
             }
             .tint(manager.readyCount == 0 ? .gray : .green)
 
+            if let name = gamepad.name {
+                Image(systemName: "gamecontroller.fill")
+                    .foregroundColor(.green)
+                    .accessibilityLabel(name)
+            }
+
             Spacer()
+
+            Button {
+                camera.start()
+                showCamera = true
+            } label: {
+                Label("Kamera", systemImage: camera.image == nil ? "video.slash" : "video.fill")
+            }
+            .tint(camera.image == nil ? .gray : .green)
 
             if editing {
                 Menu {
@@ -81,6 +112,11 @@ struct PadScreen: View {
         .buttonStyle(.bordered)
         .padding(.horizontal)
         .padding(.top, 8)
+    }
+
+    private func updateGamepad() {
+        gamepad.reset()
+        gamepad.controls = editing ? [] : store.controls
     }
 
     private func add(_ kind: ControlKind) {

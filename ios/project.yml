@@ -9,6 +9,7 @@ targets:
     platform: iOS
     sources:
       - Sources
+      - Shared
       - Assets.xcassets
     info:
       path: Info.plist
@@ -17,6 +18,10 @@ targets:
         CFBundleShortVersionString: "1.0"
         CFBundleVersion: "1"
         NSBluetoothAlwaysUsageDescription: PybricksPad łączy się przez Bluetooth z hubami LEGO, żeby nimi sterować.
+        NSLocalNetworkUsageDescription: PybricksPad szuka w sieci drugiego iPhone'a z kamerą.
+        NSBonjourServices:
+          - _pybrickscam._tcp
+        GCSupportsControllerUserInteraction: true
         UILaunchScreen: {}
         UIRequiresFullScreen: true
         UISupportedInterfaceOrientations:
@@ -28,6 +33,35 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.eksemekse.pybrickspad
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: "NO"
+  PybricksCam:
+    type: application
+    platform: iOS
+    sources:
+      - CamHost
+      - Shared
+      - Assets.xcassets
+    info:
+      path: Info-Cam.plist
+      properties:
+        CFBundleDisplayName: PybricksCam
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        NSCameraUsageDescription: PybricksCam wysyła obraz z aparatu do PybricksPad.
+        NSLocalNetworkUsageDescription: PybricksCam udostępnia obraz drugiemu iPhone'owi w pobliżu.
+        NSBonjourServices:
+          - _pybrickscam._tcp
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.eksemekse.pybrickscam
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"

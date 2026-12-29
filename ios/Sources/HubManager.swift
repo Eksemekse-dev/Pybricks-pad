@@ -94,6 +94,7 @@ final class HubManager: NSObject, ObservableObject {
 
     func set(_ control: PadControl, value: Int) {
         if values[control.id]?.value == value { return }
+        objectWillChange.send()
         values[control.id] = (control, value)
         for hub in hubs where hub.isReady && receives(hub, control) {
             PadProtocol.enqueue(record(control, value), into: &hub.queue)
