@@ -54,22 +54,12 @@ jobs:
       - name: Swift tests
         run: |
           swiftc -o /tmp/padtests ios/Sources/PadModel.swift ios/Sources/PadProtocol.swift \
-            ios/Sources/CodeGenerator.swift ios/Shared/CamProtocol.swift ios/Tests/main.swift
+            ios/Sources/CodeGenerator.swift ios/Sources/BuWizzProtocol.swift ios/Shared/CamProtocol.swift ios/Tests/main.swift
           /tmp/padtests /tmp/generated.py
           python3 -c "compile(open('/tmp/generated.py').read(), 'generated.py', 'exec')"
       - name: Build unsigned IPA
-        run: |
-          brew install xcodegen
-          cd ios
-          xcodegen generate
-          for app in PybricksPad PybricksCam; do
-            xcodebuild -project PybricksPad.xcodeproj -scheme $app -configuration Release \
-              -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
-              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
-            rm -rf Payload && mkdir Payload
-            cp -R build/Build/Products/Release-iphoneos/$app.app Payload/
-            zip -qr $app.ipa Payload
-          done
+        run: sh scripts/build-ipa.sh
+
       - uses: actions/upload-artifact@v4
         with:
           name: PybricksPad-ipa

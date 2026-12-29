@@ -5,6 +5,7 @@ struct PadScreen: View {
     @EnvironmentObject private var manager: HubManager
     @EnvironmentObject private var gamepad: Gamepad
     @EnvironmentObject private var camera: CameraClient
+    @EnvironmentObject private var buwizz: BuWizzManager
     @State private var editing = false
     @State private var showCamera = false
     @State private var showHubs = false
@@ -63,10 +64,10 @@ struct PadScreen: View {
             Button {
                 showHubs = true
             } label: {
-                Label(manager.readyCount == 0 ? "Huby" : "Huby: \(manager.readyCount)",
-                      systemImage: manager.readyCount == 0 ? "antenna.radiowaves.left.and.right.slash" : "antenna.radiowaves.left.and.right")
+                Label(connected == 0 ? "Huby" : "Huby: \(connected)",
+                      systemImage: connected == 0 ? "antenna.radiowaves.left.and.right.slash" : "antenna.radiowaves.left.and.right")
             }
-            .tint(manager.readyCount == 0 ? .gray : .green)
+            .tint(connected == 0 ? .gray : .green)
 
             if let name = gamepad.name {
                 Image(systemName: "gamecontroller.fill")
@@ -113,6 +114,8 @@ struct PadScreen: View {
         .padding(.horizontal)
         .padding(.top, 8)
     }
+
+    private var connected: Int { manager.readyCount + (buwizz.isReady ? 1 : 0) }
 
     private func updateGamepad() {
         gamepad.reset()

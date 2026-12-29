@@ -67,6 +67,18 @@ enum GamepadInput: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+/// Where a control goes on a BuWizz 3.0 Pro.
+struct BuWizzOutput: Codable, Equatable {
+    /// 0...5. Only 0...3 (PU ports) can be a servo.
+    var port = 0
+    var isServo = false
+    /// Servo: degrees from the centre at full deflection.
+    var angle = 90
+    /// Motor: percent of full power.
+    var power = 100
+    var invert = false
+}
+
 struct PadControl: Codable, Identifiable, Equatable {
     var id = UUID()
     var name: String
@@ -85,6 +97,7 @@ struct PadControl: Codable, Identifiable, Equatable {
 
     /// Game controller input. Nil means automatic.
     var input: GamepadInput?
+    var buwizz: BuWizzOutput?
 
     /// Turns a raw controller value (-1...1) into the value of this control.
     func gamepadValue(_ raw: Float) -> Int {

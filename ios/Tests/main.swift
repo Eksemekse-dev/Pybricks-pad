@@ -55,4 +55,18 @@ check(auto[2].gamepadValue(0.9) == 1 && auto[2].gamepadValue(0.2) == 0, "button 
 let packet = CamProtocol.packet(Data([1, 2, 3]))
 check(CamProtocol.length(of: Data(packet.prefix(4))) == 3, "frame length")
 check(CamProtocol.length(of: Data([0xFF, 0, 0, 0])) == nil, "huge frame refused")
+var steer = PadControl(name: "s", kind: .horizontalSlider)
+steer.buwizz = BuWizzOutput(port: 0, isServo: true, angle: 90)
+var drive = PadControl(name: "d", kind: .verticalSlider)
+drive.buwizz = BuWizzOutput(port: 4)
+let mix = BuWizzProtocol.mix([steer, drive]) { _ in -50 }
+check(mix.servo == [0: -45] && mix.power[4] == -64, "mix")
+let motors = BuWizzProtocol.motors(mix, zero: [100, 0, 0, 0])
+check(motors.count == 21 && motors[0] == 0x31 && motors[1] == 55 && motors[17] == 192, "motor frame")
+check(BuWizzProtocol.pid(port: 1).count == 38, "pid frame")
+check(BuWizzProtocol.portModes(servo: [1]) == [0x50, 0x10, 0x15, 0x10, 0x10], "port modes")
+var report = [UInt8](repeating: 0, count: 54)
+report[0] = 1
+report[34] = 7
+check(BuWizzProtocol.positions(status: Data(report))?[1] == 7, "positions")
 print("swift: OK")

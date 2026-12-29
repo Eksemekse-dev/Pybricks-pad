@@ -34,6 +34,25 @@ Sparuj pad (PlayStation, Xbox, MFi) w Ustawieniach → Bluetooth. Gałki steruj�
 suwakami, a przyciski przyciskami. Przypisanie zmienisz w **Edytuj** → element
 → **Kontroler**.
 
+## BuWizz 3.0 Pro
+
+Działa równocześnie z hubami Pybricks, bez programu i bez zmiany firmware.
+
+1. **Huby → BuWizz 3.0 Pro → Połącz** (przy pierwszym razie włącz tylko swój).
+2. **Edytuj** → element → **BuWizz 3.0 Pro**: wybierz port 1–6, a dla skrętu
+   włącz **Serwo** (porty 1–4, silnik PU z enkoderem).
+
+Środkiem serwa jest położenie silnika w chwili konfiguracji, więc ustaw koła
+prosto przed połączeniem albo użyj „Ustaw obecne położenie serwa jako środek”.
+
+## Budowanie na Macu
+
+```sh
+sh scripts/build-ipa.sh
+```
+
+Skrypt sprawdza Xcode, instaluje XcodeGen i tworzy oba pliki `.ipa`.
+
 ## Kamera z drugiego iPhone'a
 
 1. Na drugim telefonie zainstaluj `PybricksCam.ipa` i otwórz ją.

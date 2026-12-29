@@ -53,6 +53,30 @@ struct ControlSettings: View {
                     }
                 }
 
+                Section {
+                    Picker("Port", selection: Binding(
+                        get: { control.buwizz?.port ?? -1 },
+                        set: { setPort($0) })) {
+                        Text("Brak").tag(-1)
+                        ForEach(0..<6, id: \.self) { Text("Port \($0 + 1)").tag($0) }
+                    }
+                    if control.buwizz != nil {
+                        let target = Binding(get: { control.buwizz ?? BuWizzOutput() },
+                                             set: { control.buwizz = $0 })
+                        if target.wrappedValue.port < 4 {
+                            Toggle("Serwo (silnik PU)", isOn: target.isServo)
+                        }
+                        if target.wrappedValue.isServo {
+                            Stepper("Kąt: \(target.wrappedValue.angle)°", value: target.angle, in: 10...180, step: 5)
+                        } else {
+                            Stepper("Moc: \(target.wrappedValue.power)%", value: target.power, in: 10...100, step: 10)
+                        }
+                        Toggle("Odwróć kierunek", isOn: target.invert)
+                    }
+                } header: {
+                    Text("BuWizz 3.0 Pro")
+                }
+
                 if !manager.hubs.isEmpty {
                     Section {
                         ForEach(manager.hubs) { hub in
@@ -86,6 +110,17 @@ struct ControlSettings: View {
         }
     }
 
+    private func setPort(_ port: Int) {
+        guard port >= 0 else {
+            control.buwizz = nil
+            return
+        }
+        var target = control.buwizz ?? BuWizzOutput()
+        target.port = port
+        if port > 3 { target.isServo = false }
+        control.buwizz = target
+    }
+
     private func setHub(_ id: UUID, _ on: Bool) {
         let all = Set(manager.hubs.map(\.id))
         var chosen = control.hubs.isEmpty ? all : control.hubs
@@ -109,6 +144,7 @@ struct ControlSettings: View {
 
 struct HubsView: View {
     @EnvironmentObject private var manager: HubManager
+    @EnvironmentObject private var buwizz: BuWizzManager
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -119,6 +155,24 @@ struct HubsView: View {
                 }
                 ForEach(manager.hubs) { hub in
                     HubRow(hub: hub)
+                }
+                Section("BuWizz 3.0 Pro") {
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text(buwizz.status)
+                            if let voltage = buwizz.voltage {
+                                Text(String(format: "%.1f V", voltage)).font(.caption).foregroundColor(.secondary)
+                            }
+                        }
+                        Spacer()
+                        Button(buwizz.isWanted ? "Rozłącz" : "Połącz") {
+                            buwizz.isWanted ? buwizz.disconnect() : buwizz.connect()
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    if buwizz.isReady {
+                        Button("Ustaw obecne położenie serwa jako środek") { buwizz.recentre() }
+                    }
                 }
                 Section {
                     Text("Włącz hub (z firmware PhonePad) i dotknij Połącz. Możesz połączyć kilka naraz. Raz połączony hub łączy się potem sam.")
