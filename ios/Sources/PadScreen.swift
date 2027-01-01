@@ -8,6 +8,8 @@ struct PadScreen: View {
     @EnvironmentObject private var buwizz: BuWizzManager
     @State private var editing = false
     @State private var showCamera = false
+    /// Only the camera picture, nothing on top of it.
+    @State private var fullscreen = false
     @State private var showHubs = false
     @State private var showCode = false
     @State private var selected: PadControl?
@@ -18,34 +20,40 @@ struct PadScreen: View {
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
 
-            if let image = camera.image {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-            }
+            if fullscreen {
+                cameraOnly
+            } else {
+                if let image = camera.image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                }
 
-            VStack(spacing: 0) {
-                toolbar
-                GeometryReader { area in
-                    ZStack {
-                        ForEach(store.controls) { control in
-                            if editing {
-                                EditableControl(control: control, area: area.size) { selected = control }
-                            } else {
-                                LiveControl(control: control)
-                                    // Rebuild when the settings change.
-                                    .id("\(control.id)\(control.name)\(control.kind.rawValue)\(control.onlyPositive)")
-                                    .position(x: control.x * area.size.width, y: control.y * area.size.height)
+                VStack(spacing: 0) {
+                    toolbar
+                    GeometryReader { area in
+                        ZStack {
+                            ForEach(store.controls) { control in
+                                if editing {
+                                    EditableControl(control: control, area: area.size) { selected = control }
+                                } else {
+                                    LiveControl(control: control)
+                                        // Rebuild when the settings change.
+                                        .id("\(control.id)\(control.name)\(control.kind.rawValue)\(control.onlyPositive)")
+                                        .position(x: control.x * area.size.width, y: control.y * area.size.height)
+                                }
                             }
                         }
+                        .frame(width: area.size.width, height: area.size.height)
+                        .coordinateSpace(name: "pad")
                     }
-                    .frame(width: area.size.width, height: area.size.height)
-                    .coordinateSpace(name: "pad")
                 }
             }
         }
+        .statusBarHidden(fullscreen)
+        .persistentSystemOverlays(fullscreen ? .hidden : .automatic)
         .sheet(isPresented: $showHubs) { HubsView() }
         .sheet(isPresented: $showCode) { CodeView() }
         .sheet(isPresented: $showCamera) { CameraView() }
@@ -57,6 +65,26 @@ struct PadScreen: View {
         .sheet(item: $selected) { control in
             ControlSettings(control: control)
         }
+    }
+
+    /// The picture fills the screen, a tap brings the pad back.
+    /// A game controller keeps working.
+    private var cameraOnly: some View {
+        Color.black
+            .overlay {
+                if let image = camera.image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    Text("Brak obrazu. Dotknij, aby wrócić.")
+                        .foregroundColor(.secondary)
+                }
+            }
+            .clipped()
+            .ignoresSafeArea()
+            .contentShape(Rectangle())
+            .onTapGesture { fullscreen = false }
     }
 
     private var toolbar: some View {
@@ -76,6 +104,17 @@ struct PadScreen: View {
             }
 
             Spacer()
+
+            if camera.image != nil && !editing {
+                Button {
+                    // Hidden controls cannot be let go, so release them now.
+                    manager.releaseAll()
+                    fullscreen = true
+                } label: {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                }
+                .accessibilityLabel("Kamera na cały ekran")
+            }
 
             Button {
                 camera.start()
