@@ -23,6 +23,7 @@ final class CameraServer: NSObject, ObservableObject {
     private var listener: NWListener?
     private var viewers: [Viewer] = []
     private var wrongCodes = 0
+    private var peerToPeer = true
     private var position = AVCaptureDevice.Position.back
     private var lastFrame = CMTime.zero
     private var orientation = AVCaptureVideoOrientation.landscapeRight
@@ -104,25 +105,40 @@ final class CameraServer: NSObject, ObservableObject {
     private func listen() {
         let parameters = NWParameters.tcp
         // Also works directly between two iPhones without a router.
-        parameters.includePeerToPeer = true
+        parameters.includePeerToPeer = peerToPeer
         guard let listener = try? NWListener(using: parameters) else { return show("Nie można uruchomić serwera.") }
         listener.service = NWListener.Service(name: UIDevice.current.name, type: CamProtocol.service)
         listener.newConnectionHandler = { [weak self] in self?.accept($0) }
         listener.stateUpdateHandler = { [weak self, weak listener] state in
-            guard let self else { return }
+            guard let self, let listener, self.listener === listener else { return }
             switch state {
             case .ready:
                 self.report()
-            case .failed:
-                listener?.cancel()
+            case .waiting(let error):
+                self.show(Self.explain(error))
+            case .failed(let error):
+                listener.cancel()
                 self.listener = nil
-                self.show("Błąd sieci. Zamknij i otwórz aplikację.")
+                self.show(Self.explain(error))
+                // Try again, every other time without the direct link.
+                self.peerToPeer.toggle()
+                self.queue.asyncAfter(deadline: .now() + 3) {
+                    if self.listener == nil && self.session.isRunning { self.listen() }
+                }
             default:
                 break
             }
         }
         listener.start(queue: queue)
         self.listener = listener
+    }
+
+    private static func explain(_ error: NWError) -> String {
+        // -65570: the user has not allowed access to the local network.
+        if case .dns(let code) = error, code == -65570 {
+            return "Włącz: Ustawienia → PybricksCam → Sieć lokalna."
+        }
+        return "Błąd sieci (\(error)). Próbuję ponownie…"
     }
 
     private func accept(_ connection: NWConnection) {
