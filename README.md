@@ -51,7 +51,8 @@ prosto przed połączeniem albo użyj „Ustaw obecne położenie serwa jako śr
 sh scripts/build-ipa.sh
 ```
 
-Skrypt sprawdza Xcode, instaluje XcodeGen i tworzy oba pliki `.ipa`.
+Skrypt sprawdza Xcode, pobiera XcodeGen do `.tools/` (bez Homebrew) i tworzy
+oba pliki `.ipa`.
 
 ## Kamera z drugiego iPhone'a
 

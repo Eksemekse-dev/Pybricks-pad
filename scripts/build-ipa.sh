@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 sh scripts/install-tools.sh
 cd ios
-xcodegen generate
+../.tools/xcodegen/bin/xcodegen generate
 for app in PybricksPad PybricksCam; do
     xcodebuild -project PybricksPad.xcodeproj -scheme "$app" -configuration Release \
         -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \

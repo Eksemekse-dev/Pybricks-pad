@@ -3,3 +3,4 @@ __pycache__/
 ios/Info.plist
 build/
 .DS_Store
+.tools/
