@@ -67,7 +67,19 @@ struct ControlSettings: View {
                             Toggle("Serwo (silnik PU)", isOn: target.isServo)
                         }
                         if target.wrappedValue.isServo {
-                            Stepper("Kąt: \(target.wrappedValue.angle)°", value: target.angle, in: 10...180, step: 5)
+                            let left = Binding(get: { target.wrappedValue.angleLeft ?? target.wrappedValue.angle },
+                                               set: { target.wrappedValue.angleLeft = $0 })
+                            let trim = Binding(get: { target.wrappedValue.trim ?? 0 },
+                                               set: { target.wrappedValue.trim = $0 })
+                            // Left is stored on the first change of right, so the two stay independent.
+                            let right = Binding(get: { target.wrappedValue.angle },
+                                                set: {
+                                                    target.wrappedValue.angleLeft = left.wrappedValue
+                                                    target.wrappedValue.angle = $0
+                                                })
+                            Stepper("W lewo / w dół: \(left.wrappedValue)°", value: left, in: 0...180, step: 5)
+                            Stepper("W prawo / w górę: \(right.wrappedValue)°", value: right, in: 0...180, step: 5)
+                            Stepper("Korekta środka: \(trim.wrappedValue)°", value: trim, in: -45...45)
                         } else {
                             Stepper("Moc: \(target.wrappedValue.power)%", value: target.power, in: 10...100, step: 10)
                         }

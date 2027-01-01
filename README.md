@@ -42,6 +42,9 @@ Działa równocześnie z hubami Pybricks, bez programu i bez zmiany firmware.
 2. **Edytuj** → element → **BuWizz 3.0 Pro**: wybierz port 1–6, a dla skrętu
    włącz **Serwo** (porty 1–4, silnik PU z enkoderem).
 
+Zakres serwa ustawisz osobno w lewo i w prawo (0–180°), jest też korekta
+środka.
+
 Środkiem serwa jest położenie silnika w chwili konfiguracji, więc ustaw koła
 prosto przed połączeniem albo użyj „Ustaw obecne położenie serwa jako środek”.
 

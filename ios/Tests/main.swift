@@ -69,4 +69,10 @@ var report = [UInt8](repeating: 0, count: 54)
 report[0] = 1
 report[34] = 7
 check(BuWizzProtocol.positions(status: Data(report))?[1] == 7, "positions")
+steer.buwizz = BuWizzOutput(port: 0, isServo: true, angle: 90, angleLeft: 40, trim: 5)
+check(BuWizzProtocol.mix([steer]) { _ in -100 }.servo[0] == -35, "left limit and trim")
+check(BuWizzProtocol.mix([steer]) { _ in 100 }.servo[0] == 95, "right limit and trim")
+check(BuWizzProtocol.mix([steer]) { _ in 0 }.servo[0] == 5, "trimmed centre")
+let old = Data(#"{"port":0,"isServo":true,"angle":60,"power":100,"invert":false}"#.utf8)
+check((try? JSONDecoder().decode(BuWizzOutput.self, from: old))?.angle == 60, "old layout still loads")
 print("swift: OK")

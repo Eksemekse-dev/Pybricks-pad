@@ -17,18 +17,24 @@ enum BuWizzProtocol {
     static func mix(_ controls: [PadControl], value: (PadControl) -> Int) -> Output {
         var output = Output()
         let servoPorts = Set(controls.compactMap { $0.buwizz }.filter(\.isServo).map(\.port))
+        var trims: [Int: Int] = [:]
         for control in controls {
             guard let target = control.buwizz, (0..<6).contains(target.port) else { continue }
-            let amount = Double(value(control)) / (control.kind.isSlider ? 100 : 1) * (target.invert ? -1 : 1)
+            let input = Double(value(control)) / (control.kind.isSlider ? 100 : 1)
+            let amount = input * (target.invert ? -1 : 1)
             if servoPorts.contains(target.port) {
                 // A port is either a servo or a motor, never both.
                 guard target.isServo else { continue }
-                let angle = (output.servo[target.port] ?? 0) + Int((amount * Double(target.angle)).rounded())
-                output.servo[target.port] = max(-180, min(180, angle))
+                let limit = input < 0 ? target.angleLeft ?? target.angle : target.angle
+                output.servo[target.port, default: 0] += Int((amount * Double(limit)).rounded())
+                if let trim = target.trim { trims[target.port] = trim }
             } else {
                 let power = output.power[target.port] + Int((amount * Double(target.power) * 1.27).rounded())
                 output.power[target.port] = max(-127, min(127, power))
             }
+        }
+        for (port, angle) in output.servo {
+            output.servo[port] = max(-180, min(180, angle + (trims[port] ?? 0)))
         }
         return output
     }

@@ -72,8 +72,12 @@ struct BuWizzOutput: Codable, Equatable {
     /// 0...5. Only 0...3 (PU ports) can be a servo.
     var port = 0
     var isServo = false
-    /// Servo: degrees from the centre at full deflection.
+    /// Servo: degrees from the centre at full deflection to the right (or up).
     var angle = 90
+    /// Servo: the same to the left (or down). Nil means equal to `angle`.
+    var angleLeft: Int?
+    /// Servo: correction of the centre in degrees.
+    var trim: Int?
     /// Motor: percent of full power.
     var power = 100
     var invert = false
