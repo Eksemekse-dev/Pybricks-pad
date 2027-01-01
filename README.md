@@ -58,6 +58,9 @@ Skrypt sprawdza Xcode, instaluje XcodeGen i tworzy oba pliki `.ipa`.
 1. Na drugim telefonie zainstaluj `PybricksCam.ipa` i otwórz ją.
 2. W PybricksPad: **Kamera**, wpisz kod z drugiego telefonu i wybierz kamerę.
 
+**Przez hotspot:** włącz hotspot na telefonie z kamerą, połącz z nim drugi
+telefon, w PybricksPad wpisz kod i naciśnij **Połącz po IP** (`172.20.10.1`).
+
 Oba telefony muszą mieć włączone Wi-Fi (najlepiej ta sama sieć). Na obu pozwól
 na dostęp do sieci lokalnej. PybricksCam musi być na ekranie. Obraz nie jest
 szyfrowany, więc nie używaj go w obcych sieciach.

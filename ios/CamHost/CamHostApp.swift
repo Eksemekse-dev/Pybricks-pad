@@ -36,6 +36,12 @@ struct HostScreen: View {
                     .padding(.horizontal, 20)
                     .padding(.vertical, 8)
                     .background(.black.opacity(0.6), in: Capsule())
+                if !camera.addresses.isEmpty {
+                    Text("IP: \(camera.addresses.joined(separator: ", "))")
+                        .font(.headline.monospacedDigit())
+                        .padding(8)
+                        .background(.black.opacity(0.6), in: Capsule())
+                }
                 Spacer()
                 HStack {
                     Text(camera.status)

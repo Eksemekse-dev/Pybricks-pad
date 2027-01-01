@@ -11,6 +11,9 @@ final class CameraClient: ObservableObject {
     @Published private(set) var selected = UserDefaults.standard.string(forKey: "cam.host")
     @Published var code = UserDefaults.standard.string(forKey: "cam.code") ?? ""
 
+    /// For connecting without discovery. The default is the phone which shares its hotspot.
+    @Published var address = UserDefaults.standard.string(forKey: "cam.address") ?? "172.20.10.1"
+
     private var browser: NWBrowser?
     private var endpoints: [String: NWEndpoint] = [:]
     private var connection: NWConnection?
@@ -31,6 +34,7 @@ final class CameraClient: ObservableObject {
         }
         browser.start(queue: .main)
         self.browser = browser
+        open()
     }
 
     func stop() {
@@ -48,6 +52,12 @@ final class CameraClient: ObservableObject {
         open()
     }
 
+    func connectByAddress() {
+        address = address.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+        UserDefaults.standard.set(address, forKey: "cam.address")
+        connect("ip:" + address)
+    }
+
     func disconnect() {
         selected = nil
         UserDefaults.standard.removeObject(forKey: "cam.host")
@@ -62,7 +72,16 @@ final class CameraClient: ObservableObject {
     }
 
     private func open() {
-        guard let selected, code.count == CamProtocol.codeLength, let endpoint = endpoints[selected] else { return }
+        guard connection == nil, let selected, code.count == CamProtocol.codeLength else { return }
+        let endpoint: NWEndpoint
+        if selected.hasPrefix("ip:") {
+            endpoint = .hostPort(host: NWEndpoint.Host(String(selected.dropFirst(3))),
+                                 port: NWEndpoint.Port(rawValue: CamProtocol.port)!)
+        } else if let found = endpoints[selected] {
+            endpoint = found
+        } else {
+            return
+        }
         let parameters = NWParameters.tcp
         parameters.includePeerToPeer = true
         let connection = NWConnection(to: endpoint, using: parameters)
@@ -74,7 +93,7 @@ final class CameraClient: ObservableObject {
             case .ready:
                 connection.send(content: Data(self.code.utf8), completion: .contentProcessed { _ in })
                 self.readHeader(connection)
-            case .failed:
+            case .failed, .waiting:
                 self.retry(connection)
             default:
                 break
@@ -148,6 +167,16 @@ struct CameraView: View {
                     Text("Kamery")
                 } footer: {
                     Text(camera.status)
+                }
+                Section {
+                    TextField("172.20.10.1", text: $camera.address)
+                        .keyboardType(.decimalPad)
+                    Button("Połącz po IP") { camera.connectByAddress() }
+                        .disabled(camera.code.count != CamProtocol.codeLength || camera.address.isEmpty)
+                } header: {
+                    Text("Hotspot / adres IP")
+                } footer: {
+                    Text("Wpisz IP widoczne w PybricksCam. Gdy hotspot udostępnia telefon z kamerą, to 172.20.10.1.")
                 }
                 if camera.selected != nil {
                     Button("Wyłącz kamerę", role: .destructive) { camera.disconnect() }

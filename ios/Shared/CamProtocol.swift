@@ -6,6 +6,8 @@ import Foundation
 enum CamProtocol {
     static let service = "_pybrickscam._tcp"
     static let codeLength = 6
+    /// Fixed, so the viewer can also connect by IP address alone.
+    static let port: UInt16 = 5055
     static let maxFrame = 2_000_000
 
     static func packet(_ jpeg: Data) -> Data {

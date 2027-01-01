@@ -23,7 +23,8 @@ final class CameraServer: NSObject, ObservableObject {
     private var listener: NWListener?
     private var viewers: [Viewer] = []
     private var wrongCodes = 0
-    private var peerToPeer = true
+    private var advertise = true
+    @Published private(set) var addresses: [String] = []
     private var position = AVCaptureDevice.Position.back
     private var lastFrame = CMTime.zero
     private var orientation = AVCaptureVideoOrientation.landscapeRight
@@ -105,9 +106,12 @@ final class CameraServer: NSObject, ObservableObject {
     private func listen() {
         let parameters = NWParameters.tcp
         // Also works directly between two iPhones without a router.
-        parameters.includePeerToPeer = peerToPeer
-        guard let listener = try? NWListener(using: parameters) else { return show("Nie można uruchomić serwera.") }
-        listener.service = NWListener.Service(name: UIDevice.current.name, type: CamProtocol.service)
+        parameters.includePeerToPeer = advertise
+        parameters.allowLocalEndpointReuse = true
+        guard let listener = try? NWListener(using: parameters, on: NWEndpoint.Port(rawValue: CamProtocol.port)!) else { return show("Nie można uruchomić serwera.") }
+        if advertise {
+            listener.service = NWListener.Service(name: UIDevice.current.name, type: CamProtocol.service)
+        }
         listener.newConnectionHandler = { [weak self] in self?.accept($0) }
         listener.stateUpdateHandler = { [weak self, weak listener] state in
             guard let self, let listener, self.listener === listener else { return }
@@ -120,8 +124,9 @@ final class CameraServer: NSObject, ObservableObject {
                 listener.cancel()
                 self.listener = nil
                 self.show(Self.explain(error))
-                // Try again, every other time without the direct link.
-                self.peerToPeer.toggle()
+                // Try again, every other time without automatic discovery,
+                // so connecting by IP address still works.
+                self.advertise.toggle()
                 self.queue.asyncAfter(deadline: .now() + 3) {
                     if self.listener == nil && self.session.isRunning { self.listen() }
                 }
@@ -131,6 +136,27 @@ final class CameraServer: NSObject, ObservableObject {
         }
         listener.start(queue: queue)
         self.listener = listener
+    }
+
+    /// IPv4 addresses on Wi-Fi and on the personal hotspot.
+    private static func localAddresses() -> [String] {
+        var list: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&list) == 0 else { return [] }
+        defer { freeifaddrs(list) }
+        var result: [String] = []
+        var next = list
+        while let entry = next {
+            next = entry.pointee.ifa_next
+            let interface = String(cString: entry.pointee.ifa_name)
+            guard interface.hasPrefix("en") || interface.hasPrefix("bridge"),
+                  let address = entry.pointee.ifa_addr, address.pointee.sa_family == UInt8(AF_INET) else { continue }
+            var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            if getnameinfo(address, socklen_t(address.pointee.sa_len), &host, socklen_t(host.count),
+                           nil, 0, NI_NUMERICHOST) == 0 {
+                result.append(String(cString: host))
+            }
+        }
+        return result
     }
 
     private static func explain(_ error: NWError) -> String {
@@ -185,6 +211,8 @@ final class CameraServer: NSObject, ObservableObject {
 
     private func report() {
         let count = viewers.filter(\.allowed).count
+        let found = Self.localAddresses()
+        DispatchQueue.main.async { self.addresses = found }
         show(count == 0 ? "Czekam na PybricksPad…" : "Oglądający: \(count)")
     }
 
